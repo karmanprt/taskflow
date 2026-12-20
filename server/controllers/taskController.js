@@ -12,9 +12,16 @@ const createTask = async (req, res, next) => {
       });
     }
 
+    // Check whether description is a string if provided
+    if (description !== undefined && typeof description !== "string") {
+      return res.status(400).json({
+        message: "Task description must be a string",
+      });
+    }
+
     // Create task and assign it to the logged-in user
     const task = await Task.create({
-      title,
+      title: title.trim(),
       description,
       user: req.user._id,
     });
@@ -58,6 +65,29 @@ const updateTask = async (req, res, next) => {
     // Get permitted fields from request body
     const { title, description, completed } = req.body;
 
+    // Validate title if provided
+    if (title !== undefined) {
+      if (typeof title !== "string" || !title.trim()) {
+        return res.status(400).json({
+          message: "Task title must be a non-empty string",
+        });
+      }
+    }
+
+    // Validate description if provided
+    if (description !== undefined && typeof description !== "string") {
+      return res.status(400).json({
+        message: "Task description must be a string",
+      });
+    }
+
+    // Validate completed if provided
+    if (completed !== undefined && typeof completed !== "boolean") {
+      return res.status(400).json({
+        message: "Task completed must be a boolean",
+      });
+    }
+
     // Find task by ID
     const task = await Task.findById(taskId);
 
@@ -69,7 +99,7 @@ const updateTask = async (req, res, next) => {
     }
 
     // Update only fields provided by the client
-    if (title !== undefined) task.title = title;
+    if (title !== undefined) task.title = title.trim();
     if (description !== undefined) task.description = description;
     if (completed !== undefined) task.completed = completed;
 
