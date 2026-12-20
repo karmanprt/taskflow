@@ -27,22 +27,25 @@ function Tasks() {
   // Stores errors from task actions like toggle and delete
   const [actionError, setActionError] = useState("");
 
-  // Controls the create-task form
+  // Controls the create/edit form
   const [showForm, setShowForm] = useState(false);
 
-  // Stores new task details
+  // The task being edited (null means the form is creating a new task)
+  const [editingTask, setEditingTask] = useState(null);
+
+  // Stores the form values
   const [formData, setFormData] = useState({
     title: "",
     description: "",
   });
 
-  // Tracks task creation request
+  // Tracks the create/update request
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Stores task creation errors
+  // Stores form errors
   const [formError, setFormError] = useState("");
 
-  // Tracks which task is being updated
+  // Tracks which task is being toggled
   const [updatingTaskId, setUpdatingTaskId] = useState(null);
 
   // Stores the task selected for deletion
@@ -105,12 +108,68 @@ function Tasks() {
     setFormError("");
   }
 
-  // Create a new task
+  // Close the form and clear everything in it
+  function resetForm() {
+    setShowForm(false);
+    setEditingTask(null);
+    setFormData({
+      title: "",
+      description: "",
+    });
+    setFormError("");
+  }
+
+  // Open the form to create a new task
+  function openCreateForm() {
+    // Already creating: keep whatever the user has typed
+    if (showForm && !editingTask) return;
+
+    setEditingTask(null);
+    setFormData({
+      title: "",
+      description: "",
+    });
+    setFormError("");
+    setShowForm(true);
+  }
+
+  // Open the form to edit an existing task
+  function openEditForm(task) {
+    setEditingTask(task);
+    setFormData({
+      title: task.title,
+      description: task.description || "",
+    });
+    setFormError("");
+    setShowForm(true);
+  }
+
+  // User-initiated close (Cancel, ×, Esc, backdrop click)
+  function handleCancel() {
+    if (isSubmitting) return;
+
+    resetForm();
+  }
+
+  // Create a new task or save changes to an existing one
   async function handleSubmit(e) {
     e.preventDefault();
 
-    if (!formData.title.trim()) {
+    const title = formData.title.trim();
+    const description = formData.description.trim();
+
+    if (!title) {
       setFormError("Please enter a task title.");
+      return;
+    }
+
+    // Editing with no changes: close without sending a request
+    if (
+      editingTask &&
+      title === editingTask.title &&
+      description === (editingTask.description || "")
+    ) {
+      resetForm();
       return;
     }
 
@@ -118,25 +177,32 @@ function Tasks() {
     setFormError("");
 
     try {
-      const data = await createTask({
-        title: formData.title.trim(),
-        description: formData.description.trim(),
-      });
+      if (editingTask) {
+        const data = await updateTask(editingTask._id, {
+          title,
+          description,
+        });
 
-      // Add the new task to the beginning of the list
-      setTasks((prevTasks) => [data.task, ...prevTasks]);
+        // Replace the edited task in the list
+        setTasks((prevTasks) =>
+          prevTasks.map((item) =>
+            item._id === editingTask._id ? data.task : item,
+          ),
+        );
+      } else {
+        const data = await createTask({ title, description });
 
-      // Reset the form
-      setFormData({
-        title: "",
-        description: "",
-      });
+        // Add the new task to the beginning of the list
+        setTasks((prevTasks) => [data.task, ...prevTasks]);
+      }
 
-      setShowForm(false);
+      resetForm();
     } catch (err) {
       setFormError(
         err.response?.data?.message ||
-          "Unable to create task. Please try again.",
+          (editingTask
+            ? "Unable to update task. Please try again."
+            : "Unable to create task. Please try again."),
       );
     } finally {
       setIsSubmitting(false);
@@ -188,6 +254,11 @@ function Tasks() {
         prevTasks.filter((task) => task._id !== taskToDelete._id),
       );
 
+      // If that task was open in the edit form, close the form
+      if (editingTask?._id === taskToDelete._id) {
+        resetForm();
+      }
+
       setTaskToDelete(null);
     } catch (err) {
       setDeleteError(
@@ -205,18 +276,6 @@ function Tasks() {
 
     setTaskToDelete(null);
     setDeleteError("");
-  }
-
-  // Close form and reset its values
-  function handleCancel() {
-    setShowForm(false);
-
-    setFormData({
-      title: "",
-      description: "",
-    });
-
-    setFormError("");
   }
 
   // Calculate task summary
@@ -241,7 +300,7 @@ function Tasks() {
 
           <button
             type="button"
-            onClick={() => setShowForm(true)}
+            onClick={openCreateForm}
             className="w-full rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700 sm:w-auto"
           >
             + Add Task
@@ -255,9 +314,11 @@ function Tasks() {
           completed={completedTasks}
         />
 
-        {/* Create Task Form */}
+        {/* Create / edit form */}
         <TaskFormModal
           isOpen={showForm}
+          isEditing={Boolean(editingTask)}
+          editingId={editingTask?._id ?? null}
           onClose={handleCancel}
           onSubmit={handleSubmit}
           formData={formData}
@@ -327,6 +388,7 @@ function Tasks() {
                   key={task._id}
                   task={task}
                   onToggle={handleToggleCompleted}
+                  onEdit={openEditForm}
                   onDelete={handleDeleteClick}
                   updating={updatingTaskId === task._id}
                 />
