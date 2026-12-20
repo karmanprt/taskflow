@@ -1,8 +1,16 @@
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import useAuth from "../context/useAuth";
 
+// Highlights the link of the page you are on
+const navLinkClass = ({ isActive }) =>
+  `rounded-lg px-4 py-2 text-sm transition ${
+    isActive
+      ? "bg-white/10 text-white"
+      : "text-slate-300 hover:bg-white/10 hover:text-white"
+  }`;
+
 function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
     logout();
@@ -31,37 +39,29 @@ function Navbar() {
 
         {/* Main navigation */}
         <div className="order-3 flex w-full items-center justify-center gap-3 border-t border-white/10 pt-2 sm:order-2 sm:w-auto sm:justify-center sm:gap-2 sm:border-0 sm:pt-0">
-          <Link
-            to="/"
-            className="rounded-lg px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white"
-          >
+          <NavLink to="/" end className={navLinkClass}>
             Tasks
-          </Link>
+          </NavLink>
 
-          <Link
-            to="/dashboard"
-            className="rounded-lg px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white"
-          >
+          <NavLink to="/dashboard" className={navLinkClass}>
             Dashboard
-          </Link>
+          </NavLink>
         </div>
 
-        {/* User and logout */}
-        {isAuthenticated && (
-          <div className="order-2 flex shrink-0 items-center gap-2 sm:order-3">
-            <span className="hidden text-sm font-medium text-white md:block">
-              Hi, {user?.name}
-            </span>
+        {/* User and logout (the Navbar only renders when logged in) */}
+        <div className="order-2 flex shrink-0 items-center gap-2 sm:order-3">
+          <span className="hidden text-sm font-medium text-white md:block">
+            Hi, {user?.name}
+          </span>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 sm:px-4 sm:py-2.5 sm:text-sm"
-            >
-              Logout
-            </button>
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 sm:px-4 sm:py-2.5 sm:text-sm"
+          >
+            Logout
+          </button>
+        </div>
       </div>
     </nav>
   );

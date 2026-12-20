@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import FormInput from "../components/FormInput";
 import { loginUser } from "../services/authService";
@@ -10,6 +10,10 @@ import AuthLayout from "../components/AuthLayout";
 function Login() {
   // Allows programmatic navigation
   const navigate = useNavigate();
+
+  // Set by the Register page after a successful sign-up
+  const location = useLocation();
+  const justRegistered = Boolean(location.state?.registered);
 
   // Access the login function from AuthContext
   const { login } = useAuth();
@@ -121,9 +125,18 @@ function Login() {
       switchTo="/register"
     >
       <>
-        <h1 className="mb-6 text-center text-2xl font-bold text-slate-900">
+        <h2 className="mb-6 text-center text-2xl font-bold text-slate-900">
           Sign in to your account
-        </h1>
+        </h2>
+
+        {justRegistered && (
+          <p
+            role="status"
+            className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700"
+          >
+            Account created. Please log in.
+          </p>
+        )}
 
         <form onSubmit={handleSubmit}>
           {/* Email input */}
@@ -154,6 +167,8 @@ function Login() {
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
               className="absolute right-3 top-9 text-sm text-blue-600"
             >
               {showPassword ? "Hide" : "Show"}

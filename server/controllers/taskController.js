@@ -3,7 +3,8 @@ const Task = require("../models/Task");
 // Create a new task
 const createTask = async (req, res, next) => {
   try {
-    const { title, description } = req.body;
+    // req.body can be undefined in Express 5 when no body is sent
+    const { title, description } = req.body ?? {};
 
     // Check whether title is a string and is not empty
     if (typeof title !== "string" || !title.trim()) {
@@ -63,7 +64,7 @@ const updateTask = async (req, res, next) => {
     const taskId = req.params.id;
 
     // Get permitted fields from request body
-    const { title, description, completed } = req.body;
+    const { title, description, completed } = req.body ?? {};
 
     // Validate title if provided
     if (title !== undefined) {

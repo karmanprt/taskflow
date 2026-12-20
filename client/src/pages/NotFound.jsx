@@ -2,9 +2,12 @@ import { Link } from "react-router";
 
 function NotFound() {
   return (
-    <main className="relative flex min-h-[calc(100svh-64px)] items-center justify-center overflow-hidden bg-white px-4 py-4 sm:px-6 sm:py-6">
+    <main className="relative flex items-center justify-center overflow-hidden bg-white px-4 py-10 sm:px-6 sm:py-16">
       {/* Background decoration */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
         <div className="absolute -left-40 -top-40 h-64 w-64 rounded-full bg-blue-100/70 blur-[90px]" />
         <div className="absolute -bottom-40 -right-40 h-72 w-72 rounded-full bg-indigo-100/70 blur-[90px]" />
       </div>
@@ -30,6 +33,7 @@ function NotFound() {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-blue-600 to-indigo-600 px-7 py-3 text-sm font-bold tracking-wide text-white shadow-lg shadow-blue-200 transition duration-300 hover:-translate-y-1 hover:from-blue-500 hover:to-indigo-500 hover:shadow-blue-300 active:translate-y-0"
         >
           <svg
+            aria-hidden="true"
             viewBox="0 0 24 24"
             fill="none"
             className="h-4 w-4"
@@ -48,6 +52,7 @@ function NotFound() {
         {/* Illustration */}
         <div className="mx-auto mt-4 w-full max-w-47.5 sm:mt-5 sm:max-w-65 md:max-w-[320px]">
           <svg
+            aria-hidden="true"
             viewBox="0 0 500 330"
             className="h-auto w-full drop-shadow-xl"
             fill="none"

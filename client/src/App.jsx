@@ -19,7 +19,11 @@ function App() {
   // Prevent logged-out users from accessing cached protected pages
   useEffect(() => {
     const handlePageShow = (event) => {
-      if (event.persisted && !localStorage.getItem("token")) {
+      const isAuthPage = ["/login", "/register"].includes(
+        window.location.pathname,
+      );
+
+      if (event.persisted && !localStorage.getItem("token") && !isAuthPage) {
         window.location.replace("/login");
       }
     };

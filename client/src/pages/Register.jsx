@@ -91,9 +91,11 @@ function Register() {
       newErrors.name = "Name is required";
     }
 
-    if (!formData.email.trim()) {
+    const email = formData.email.trim();
+
+    if (!email) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       newErrors.email = "Please enter a valid email";
     }
 
@@ -134,8 +136,8 @@ function Register() {
         password: formData.password,
       });
 
-      // Registration successful: redirect to login
-      navigate("/login");
+      // Registration successful: redirect to login with a success message
+      navigate("/login", { state: { registered: true } });
     } catch (error) {
       const message = error.response?.data?.message;
 
@@ -160,9 +162,9 @@ function Register() {
       switchTo="/login"
     >
       <>
-        <h1 className="mb-6 text-center text-2xl font-bold text-slate-900">
+        <h2 className="mb-6 text-center text-2xl font-bold text-slate-900">
           Create your account
-        </h1>
+        </h2>
 
         <form onSubmit={handleSubmit}>
           {/* Name input */}
@@ -170,6 +172,7 @@ function Register() {
             label="Full Name"
             type="text"
             name="name"
+            autoComplete="name"
             value={formData.name}
             onChange={handleChange}
             error={errors.name}
@@ -204,6 +207,8 @@ function Register() {
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
               className="absolute right-3 top-9 text-sm text-blue-600"
             >
               {showPassword ? "Hide" : "Show"}
@@ -226,18 +231,26 @@ function Register() {
             <button
               type="button"
               onClick={() => setShowConfirmPassword((prev) => !prev)}
+              aria-label={
+                showConfirmPassword
+                  ? "Hide confirm password"
+                  : "Show confirm password"
+              }
+              aria-pressed={showConfirmPassword}
               className="absolute right-3 top-9 text-sm text-blue-600"
             >
               {showConfirmPassword ? "Hide" : "Show"}
             </button>
           </div>
 
-          {/* Backend or network errors */}
-          {serverError && (
-            <p className="mb-4 text-sm text-red-500" role="alert">
-              {serverError}
-            </p>
-          )}
+          {/* Always reserve space for backend errors */}
+          <div className="mt-1 mb-4 min-h-10">
+            {serverError && (
+              <p className="text-sm leading-5 text-red-500" role="alert">
+                {serverError}
+              </p>
+            )}
+          </div>
 
           {/* Submit button */}
           <button

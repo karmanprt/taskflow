@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 function TaskFormModal({
   isOpen,
   onClose,
@@ -7,6 +9,36 @@ function TaskFormModal({
   submitting,
   error,
 }) {
+  const titleRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  // Keep the latest onClose without re-running the effect below
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // On open: focus the title field and close on Escape.
+  // On close: give focus back to the element that opened the form.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused = document.activeElement;
+    titleRef.current?.focus();
+
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        onCloseRef.current();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previouslyFocused?.focus?.();
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -59,6 +91,7 @@ function TaskFormModal({
             </label>
 
             <input
+              ref={titleRef}
               id="title"
               name="title"
               type="text"

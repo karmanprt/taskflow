@@ -6,9 +6,7 @@ function TaskCard({ task, onToggle, onDelete, updating }) {
         <div className="min-w-0 flex-1">
           <h3
             className={`wrap-break-word font-semibold ${
-              task.completed
-                ? "text-slate-400 line-through"
-                : "text-slate-900"
+              task.completed ? "text-slate-400 line-through" : "text-slate-900"
             }`}
           >
             {task.title}
@@ -21,24 +19,12 @@ function TaskCard({ task, onToggle, onDelete, updating }) {
           )}
         </div>
 
-        {/* Mobile and tablet: Delete icon */}
         <button
           type="button"
           onClick={() => onDelete(task)}
           aria-label={`Delete ${task.title}`}
-          title="Delete task"
-          className="shrink-0 rounded-full px-2 text-2xl leading-none text-slate-500 transition hover:bg-red-50 hover:text-red-600 lg:hidden"
+          className="shrink-0 rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
         >
-          ×
-        </button>
-
-        {/* Desktop: Delete button */}
-        <button
-          type="button"
-          onClick={() => onDelete(task)}
-          className="hidden shrink-0 items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 lg:inline-flex"
-        >
-          <span aria-hidden="true">♧</span>
           Delete
         </button>
       </div>

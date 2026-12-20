@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   getTasks,
   createTask,
@@ -20,6 +20,9 @@ function Tasks() {
 
   // Stores initial task-fetching errors
   const [error, setError] = useState("");
+
+  // Changing this number re-runs the load effect (used by Retry)
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Stores errors from task actions like toggle and delete
   const [actionError, setActionError] = useState("");
@@ -51,45 +54,25 @@ function Tasks() {
   // Stores deletion errors
   const [deleteError, setDeleteError] = useState("");
 
-  // Fetch tasks again when Retry is clicked
-  const fetchTasks = useCallback(async () => {
-    setError("");
-    setIsLoading(true);
-
-    try {
-      const data = await getTasks();
-      setTasks(data.tasks);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to load tasks. Please try again.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  // Fetch tasks when the page first loads
+  // Load tasks on first render, and again whenever reloadKey changes
   useEffect(() => {
-    let isActive = true;
+    let ignore = false;
 
     async function loadTasks() {
       try {
         const data = await getTasks();
 
-        if (isActive) {
-          setTasks(data.tasks);
-          setError("");
-        }
+        if (ignore) return;
+        setTasks(data.tasks);
+        setError("");
       } catch (err) {
-        if (isActive) {
-          setError(
-            err.response?.data?.message ||
-              "Unable to load tasks. Please try again.",
-          );
-        }
+        if (ignore) return;
+        setError(
+          err.response?.data?.message ||
+            "Unable to load tasks. Please try again.",
+        );
       } finally {
-        if (isActive) {
+        if (!ignore) {
           setIsLoading(false);
         }
       }
@@ -97,11 +80,18 @@ function Tasks() {
 
     loadTasks();
 
-    // Prevent state updates after unmount
+    // Prevent state updates after unmount (or when the effect re-runs)
     return () => {
-      isActive = false;
+      ignore = true;
     };
-  }, []);
+  }, [reloadKey]);
+
+  // Retry after a failed load
+  function handleRetry() {
+    setError("");
+    setIsLoading(true);
+    setReloadKey((key) => key + 1);
+  }
 
   // Update form values
   function handleChange(e) {
@@ -189,7 +179,6 @@ function Tasks() {
 
     setIsDeleting(true);
     setDeleteError("");
-    setActionError("");
 
     try {
       await deleteTask(taskToDelete._id);
@@ -201,12 +190,10 @@ function Tasks() {
 
       setTaskToDelete(null);
     } catch (err) {
-      const message =
+      setDeleteError(
         err.response?.data?.message ||
-        "Unable to delete task. Please try again.";
-
-      setDeleteError(message);
-      setActionError(message);
+          "Unable to delete task. Please try again.",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -317,7 +304,7 @@ function Tasks() {
 
               <button
                 type="button"
-                onClick={fetchTasks}
+                onClick={handleRetry}
                 className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-white"
               >
                 Try Again
