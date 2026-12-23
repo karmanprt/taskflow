@@ -5,11 +5,21 @@ import {
   updateTask,
   deleteTask,
 } from "../services/taskService";
+import { toDateInputValue } from "../utils/taskOptions";
 
 import TaskCard from "../components/TaskCard";
 import TaskSummary from "../components/TaskSummary";
 import ConfirmDialog from "../components/ConfirmDialog";
 import TaskFormModal from "../components/TaskFormModal";
+
+// Starting values for a new task
+const EMPTY_FORM = {
+  title: "",
+  description: "",
+  status: "todo",
+  priority: "medium",
+  dueDate: "",
+};
 
 function Tasks() {
   // Stores tasks received from the backend
@@ -24,7 +34,7 @@ function Tasks() {
   // Changing this number re-runs the load effect (used by Retry)
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Stores errors from task actions like toggle and delete
+  // Stores errors from task actions like status change and delete
   const [actionError, setActionError] = useState("");
 
   // Controls the create/edit form
@@ -34,10 +44,7 @@ function Tasks() {
   const [editingTask, setEditingTask] = useState(null);
 
   // Stores the form values
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   // Tracks the create/update request
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,7 +52,7 @@ function Tasks() {
   // Stores form errors
   const [formError, setFormError] = useState("");
 
-  // Tracks which task is being toggled
+  // Tracks which task's status is being changed
   const [updatingTaskId, setUpdatingTaskId] = useState(null);
 
   // Stores the task selected for deletion
@@ -112,10 +119,7 @@ function Tasks() {
   function resetForm() {
     setShowForm(false);
     setEditingTask(null);
-    setFormData({
-      title: "",
-      description: "",
-    });
+    setFormData(EMPTY_FORM);
     setFormError("");
   }
 
@@ -125,10 +129,7 @@ function Tasks() {
     if (showForm && !editingTask) return;
 
     setEditingTask(null);
-    setFormData({
-      title: "",
-      description: "",
-    });
+    setFormData(EMPTY_FORM);
     setFormError("");
     setShowForm(true);
   }
@@ -139,6 +140,9 @@ function Tasks() {
     setFormData({
       title: task.title,
       description: task.description || "",
+      status: task.status ?? "todo",
+      priority: task.priority ?? "medium",
+      dueDate: toDateInputValue(task.dueDate),
     });
     setFormError("");
     setShowForm(true);
@@ -157,6 +161,7 @@ function Tasks() {
 
     const title = formData.title.trim();
     const description = formData.description.trim();
+    const { status, priority, dueDate } = formData;
 
     if (!title) {
       setFormError("Please enter a task title.");
@@ -167,21 +172,30 @@ function Tasks() {
     if (
       editingTask &&
       title === editingTask.title &&
-      description === (editingTask.description || "")
+      description === (editingTask.description || "") &&
+      status === (editingTask.status ?? "todo") &&
+      priority === (editingTask.priority ?? "medium") &&
+      dueDate === toDateInputValue(editingTask.dueDate)
     ) {
       resetForm();
       return;
     }
+
+    // An empty date field means "no due date"
+    const payload = {
+      title,
+      description,
+      status,
+      priority,
+      dueDate: dueDate || null,
+    };
 
     setIsSubmitting(true);
     setFormError("");
 
     try {
       if (editingTask) {
-        const data = await updateTask(editingTask._id, {
-          title,
-          description,
-        });
+        const data = await updateTask(editingTask._id, payload);
 
         // Replace the edited task in the list
         setTasks((prevTasks) =>
@@ -190,7 +204,7 @@ function Tasks() {
           ),
         );
       } else {
-        const data = await createTask({ title, description });
+        const data = await createTask(payload);
 
         // Add the new task to the beginning of the list
         setTasks((prevTasks) => [data.task, ...prevTasks]);
@@ -209,15 +223,15 @@ function Tasks() {
     }
   }
 
-  // Toggle task completion status
-  async function handleToggleCompleted(task) {
+  // Change a task's status from the card's dropdown
+  async function handleStatusChange(task, status) {
+    if (status === task.status) return;
+
     setActionError("");
     setUpdatingTaskId(task._id);
 
     try {
-      const data = await updateTask(task._id, {
-        completed: !task.completed,
-      });
+      const data = await updateTask(task._id, { status });
 
       // Replace the updated task in the list
       setTasks((prevTasks) =>
@@ -278,10 +292,14 @@ function Tasks() {
     setDeleteError("");
   }
 
-  // Calculate task summary
-  const completedTasks = tasks.filter((task) => task.completed).length;
-
-  const pendingTasks = tasks.length - completedTasks;
+  // Calculate task summary by status
+  const todoCount = tasks.filter(
+    (task) => (task.status ?? "todo") === "todo",
+  ).length;
+  const inProgressCount = tasks.filter(
+    (task) => task.status === "in-progress",
+  ).length;
+  const doneCount = tasks.filter((task) => task.status === "done").length;
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-10">
@@ -310,8 +328,9 @@ function Tasks() {
         {/* Task summary cards */}
         <TaskSummary
           total={tasks.length}
-          pending={pendingTasks}
-          completed={completedTasks}
+          todo={todoCount}
+          inProgress={inProgressCount}
+          done={doneCount}
         />
 
         {/* Create / edit form */}
@@ -387,7 +406,7 @@ function Tasks() {
                 <TaskCard
                   key={task._id}
                   task={task}
-                  onToggle={handleToggleCompleted}
+                  onStatusChange={handleStatusChange}
                   onEdit={openEditForm}
                   onDelete={handleDeleteClick}
                   updating={updatingTaskId === task._id}

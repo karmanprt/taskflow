@@ -1,4 +1,8 @@
 import { useEffect, useRef } from "react";
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "../utils/taskOptions";
+
+const fieldClass =
+  "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
 function TaskFormModal({
   isOpen,
@@ -109,7 +113,7 @@ function TaskFormModal({
               value={formData.title}
               onChange={onChange}
               placeholder="What needs to be done?"
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className={fieldClass}
             />
           </div>
 
@@ -132,8 +136,78 @@ function TaskFormModal({
               onChange={onChange}
               placeholder="Add some details..."
               rows={3}
-              className="w-full resize-y rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className={`${fieldClass} resize-y`}
             />
+          </div>
+
+          {/* Status, priority and due date */}
+          <div className="mb-5 grid gap-5 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="status"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                Status
+              </label>
+
+              <select
+                id="status"
+                name="status"
+                value={formData.status}
+                onChange={onChange}
+                className={fieldClass}
+              >
+                {STATUS_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="priority"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                Priority
+              </label>
+
+              <select
+                id="priority"
+                name="priority"
+                value={formData.priority}
+                onChange={onChange}
+                className={fieldClass}
+              >
+                {PRIORITY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="dueDate"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                Due date
+                <span className="ml-2 font-normal text-slate-400">
+                  (Optional)
+                </span>
+              </label>
+
+              <input
+                id="dueDate"
+                name="dueDate"
+                type="date"
+                value={formData.dueDate}
+                onChange={onChange}
+                className={fieldClass}
+              />
+            </div>
           </div>
 
           {/* Reserved error space */}

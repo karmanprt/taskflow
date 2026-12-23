@@ -1,10 +1,51 @@
 const Task = require("../models/Task");
+const { TASK_STATUSES, TASK_PRIORITIES } = require("../constants/task");
+
+// Returns a Date for a valid "YYYY-MM-DD" string, or null if it is invalid.
+// The round trip catches impossible dates such as 2026-02-31.
+function parseDateOnly(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    return null;
+  }
+
+  return date;
+}
+
+// Checks status, priority and dueDate when they are provided.
+// Returns an error message, or null when everything is valid.
+function validateTaskOptions({ status, priority, dueDate }) {
+  if (status !== undefined && !TASK_STATUSES.includes(status)) {
+    return `Status must be one of: ${TASK_STATUSES.join(", ")}`;
+  }
+
+  if (priority !== undefined && !TASK_PRIORITIES.includes(priority)) {
+    return `Priority must be one of: ${TASK_PRIORITIES.join(", ")}`;
+  }
+
+  // null or an empty string means "no due date"
+  if (
+    dueDate !== undefined &&
+    dueDate !== null &&
+    dueDate !== "" &&
+    !parseDateOnly(dueDate)
+  ) {
+    return "Due date must be a valid date in YYYY-MM-DD format";
+  }
+
+  return null;
+}
 
 // Create a new task
 const createTask = async (req, res, next) => {
   try {
     // req.body can be undefined in Express 5 when no body is sent
-    const { title, description } = req.body ?? {};
+    const { title, description, status, priority, dueDate } = req.body ?? {};
 
     // Check whether title is a string and is not empty
     if (typeof title !== "string" || !title.trim()) {
@@ -20,12 +61,26 @@ const createTask = async (req, res, next) => {
       });
     }
 
-    // Create task and assign it to the logged-in user
-    const task = await Task.create({
+    // Validate status, priority and due date
+    const optionError = validateTaskOptions({ status, priority, dueDate });
+
+    if (optionError) {
+      return res.status(400).json({ message: optionError });
+    }
+
+    // Build the task, adding only the fields that were provided
+    const taskData = {
       title: title.trim(),
-      description,
       user: req.user._id,
-    });
+    };
+
+    if (description !== undefined) taskData.description = description;
+    if (status !== undefined) taskData.status = status;
+    if (priority !== undefined) taskData.priority = priority;
+    if (dueDate) taskData.dueDate = parseDateOnly(dueDate);
+
+    // Create task and assign it to the logged-in user
+    const task = await Task.create(taskData);
 
     // Send success response
     return res.status(201).json({
@@ -64,7 +119,7 @@ const updateTask = async (req, res, next) => {
     const taskId = req.params.id;
 
     // Get permitted fields from request body
-    const { title, description, completed } = req.body ?? {};
+    const { title, description, status, priority, dueDate } = req.body ?? {};
 
     // Validate title if provided
     if (title !== undefined) {
@@ -82,11 +137,11 @@ const updateTask = async (req, res, next) => {
       });
     }
 
-    // Validate completed if provided
-    if (completed !== undefined && typeof completed !== "boolean") {
-      return res.status(400).json({
-        message: "Task completed must be a boolean",
-      });
+    // Validate status, priority and due date if provided
+    const optionError = validateTaskOptions({ status, priority, dueDate });
+
+    if (optionError) {
+      return res.status(400).json({ message: optionError });
     }
 
     // Find task by ID
@@ -102,7 +157,11 @@ const updateTask = async (req, res, next) => {
     // Update only fields provided by the client
     if (title !== undefined) task.title = title.trim();
     if (description !== undefined) task.description = description;
-    if (completed !== undefined) task.completed = completed;
+    if (status !== undefined) task.status = status;
+    if (priority !== undefined) task.priority = priority;
+    if (dueDate !== undefined) {
+      task.dueDate = dueDate ? parseDateOnly(dueDate) : null;
+    }
 
     // Save updated document
     await task.save();
